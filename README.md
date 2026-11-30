@@ -47,6 +47,19 @@ se apoia em 3 passos.
 
 - Definir um [Conector](./transaction/src/main/resources/kafka/connectors) para a tabela de outbox.
 
+O fluxo completo, do evento `CheckoutDone` até o evento `TransactionRequested`, e os eventos de domínio envolvidos:
+
+<p align="center">
+    <img src="docs/diagrams/transactional-outbox-flow.svg" alt="Comunicação do serviço de transaction."/>
+</p>
+
+<p align="center">
+    <img src="docs/diagrams/transactional-outbox-events.svg" alt="Eventos de domínio do serviço de transaction."/>
+</p>
+
+Fontes: [transactional-outbox-flow.toml](docs/diagrams/transactional-outbox-flow.toml),
+[transactional-outbox-events.toml](docs/diagrams/transactional-outbox-events.toml).
+
 <div id='installation'></div> 
 
 ## Instalação

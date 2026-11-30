@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transaction service communication</title>
+  <meta name="author" content="gustavofreze">
+  <meta name="source" content="https://github.com/gustavofreze/transactional-outbox">
+  <!-- Built with the arch-diagrams skill from transactional-outbox-flow.toml, default theme. Rebuild the page and its README SVG with
+       python3 ~/.claude/skills/arch-diagrams/scripts/build.py <spec.toml>, which outlines every text as a path,
+       so the image depends on no font. -->
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --color-ink: #011f51; --color-muted: #3f4a66;
+      --font-sans: 'Nunito', 'Nunito Variable', system-ui, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    body { font-family: var(--font-sans); background: #ffffff; color: var(--color-ink); min-height: 100vh;
+      display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-size: 0.8rem; font-weight: 600; color: var(--color-muted); margin-bottom: 0.25rem; }
+    h1 { font-size: 1.6rem; font-weight: 700; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1160px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">transactional-outbox · communication</p>
+    <h1>Transaction service communication</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1160 914" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="transactional-outbox-flow-title transactional-outbox-flow-desc">
+        <title id="transactional-outbox-flow-title">Transaction service communication</title>
+        <desc id="transactional-outbox-flow-desc">One checkout through the transactional outbox: the checkout database records CheckoutDone in its outbox, Debezium on Kafka Connect reads the binlog into the payin.checkout topic, the transaction service consumes it, writes the transaction with its TransactionRequested outbox row in one MySQL transaction, and Debezium publishes that row to payin.transaction.</desc>
+        <metadata id="transactional-outbox-flow-meta"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/"><rdf:Description rdf:about="https://github.com/gustavofreze/transactional-outbox"><dc:title>Transaction service communication</dc:title><dc:creator>gustavofreze</dc:creator><dc:source>https://github.com/gustavofreze/transactional-outbox</dc:source></rdf:Description></rdf:RDF></metadata>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L7,4 L1,7" fill="none" stroke="#2e58d6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+          <marker id="arrow-sync" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L7,4 L1,7" fill="none" stroke="#2e58d6" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+          <marker id="arrow-async" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,1 L7,4 L1,7" fill="none" stroke="#0b5573" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" rx="12" fill="#ffffff"/>
+        <g transform="translate(124.5,2)">
+
+        <!-- Captions -->
+        <text x="680" y="44" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700">Dependencies</text>
+
+        <!-- Pairs, behind the cards -->
+        <line x1="520" y1="102" x2="680" y2="102" stroke="#2e58d6" stroke-width="1.2" marker-end="url(#arrow-sync)"/>
+        <line x1="520" y1="214" x2="680" y2="214" stroke="#2e58d6" stroke-width="1.2" marker-end="url(#arrow-sync)"/>
+
+        <!-- transaction-adm transaction -->
+        <line x1="400" y1="312" x2="400" y2="360" stroke="#2e58d6" stroke-width="1.2" marker-end="url(#arrow-sync)"/>
+        <line x1="432" y1="360" x2="432" y2="312" stroke="#2e58d6" stroke-width="0.9" marker-end="url(#arrow-sync)"/>
+
+        <!-- Asynchronous chain -->
+        <path d="M 504,408 H 764 Q 772,408 772,416 V 520" fill="none" stroke="#0b5573" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow-async)"/>
+        <line x1="688" y1="568" x2="288" y2="568" stroke="#0b5573" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow-async)"/>
+        <line x1="772" y1="696" x2="772" y2="616" stroke="#0b5573" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow-async)"/>
+
+        <!-- Delivery back to transaction -->
+        <line x1="196" y1="520" x2="196" y2="312" stroke="#0b5573" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow-async)"/>
+        <line x1="220" y1="312" x2="220" y2="520" stroke="#0b5573" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#arrow-async)"/>
+        <rect x="156" y="360" width="104" height="24" rx="12" fill="#ffffff"/>
+        <rect x="156" y="360" width="104" height="24" rx="12" fill="#ffeedd"/>
+        <text x="208" y="376" fill="#3f4a66" font-size="11" font-family="'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-weight="500" text-anchor="middle">CheckoutDone</text>
+
+        <!-- Cards -->
+        <rect x="680" y="64" width="184" height="96" rx="12" fill="#e7ebf3"/>
+        <g transform="translate(760.824 74.235) scale(0.249412)" fill="#173361"><path fill-rule="evenodd" clip-rule="evenodd" d="M44.8114 87.2642C22.7029 87.2642 4.71704 69.2783 4.71704 47.1698C4.71704 25.0614 22.7029 7.0755 44.8114 7.0755C66.9199 7.0755 84.9057 25.0614 84.9057 47.1698C84.9057 69.2783 66.9199 87.2642 44.8114 87.2642ZM44.8114 10.8255C24.7713 10.8255 8.46704 27.1274 8.46704 47.1698C8.46704 67.2123 24.7713 83.5142 44.8114 83.5142C64.8515 83.5142 81.1557 67.2099 81.1557 47.1698C81.1557 27.1297 64.8515 10.8255 44.8114 10.8255Z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M62.2052 49.4693C64.2689 49.3585 66.3325 49.2924 68.3962 49.1415V47.5566C66.3325 47.4057 64.2689 47.3396 62.2052 47.2264L56.0141 47.0354C52.3821 46.9245 48.75 46.8939 45.1132 46.8703C45.1178 43.2355 45.0777 39.6008 44.9929 35.967L44.8184 29.7759C44.7123 27.7123 44.6533 25.6486 44.5071 23.5849H42.7571C42.6108 25.6486 42.5519 27.7123 42.4458 29.7759L42.2736 35.967C42.2264 37.6722 42.2052 39.3797 42.1887 41.0849C41.5165 39.5165 40.8443 37.9481 40.1486 36.3891L37.6203 30.7358C36.7311 28.8726 35.8868 26.9858 34.9623 25.1344L33.3491 25.8066C34.0024 27.7665 34.7382 29.6981 35.4292 31.6439L37.6391 37.4316C38.2476 39.0236 38.8797 40.6061 39.5165 42.191C38.3 40.9945 37.0736 39.8081 35.8373 38.6321L31.3373 34.3774C29.8042 32.9929 28.3019 31.5755 26.7382 30.2193L25.5047 31.4552C26.8585 33.0189 28.2759 34.5212 29.6604 36.0542L33.9151 40.5542C35.0928 41.7901 36.2791 43.0165 37.4741 44.2335C35.8891 43.5967 34.3066 42.9646 32.7123 42.3561L26.9269 40.1462C24.9811 39.4552 23.0495 38.7193 21.0873 38.0637L20.4174 39.6792C22.2689 40.6038 24.1533 41.4481 26.0189 42.3373L31.6722 44.8656C33.2288 45.5613 34.7972 46.2335 36.3656 46.9033C34.6604 46.9222 32.9552 46.9434 31.2476 46.9882L25.059 47.1627C22.9953 47.2689 20.9316 47.3278 18.8679 47.474V49.2241C20.9316 49.3703 22.9953 49.4292 25.059 49.5354L31.25 49.7075C34.8868 49.8066 38.5212 49.8231 42.1557 49.8302C42.1792 53.4623 42.2075 57.0967 42.3184 60.7311L42.5118 66.9222C42.6226 68.9858 42.6887 71.0495 42.8396 73.1132H44.4245C44.5755 71.0495 44.6415 68.9858 44.7547 66.9222L44.9457 60.7311C45 58.9835 45.0283 57.2358 45.0542 55.4882C45.7398 57.0951 46.441 58.6965 47.158 60.2924L49.7052 65.9363C50.5967 67.7995 51.4458 69.6816 52.3774 71.533L53.8396 70.9222C53.191 68.9599 52.4646 67.0283 51.7759 65.0778L49.5825 59.2877C48.9615 57.6525 48.3263 56.0236 47.6769 54.4009C48.9253 55.6226 50.1863 56.8333 51.4599 58.033L55.9717 62.2759C57.5094 63.6557 59.0141 65.0684 60.5825 66.4222L61.7052 65.2995C60.3514 63.7335 58.9387 62.2264 57.559 60.6887L53.316 56.1745C52.1168 54.9041 50.9068 53.6439 49.6863 52.3939C51.3074 53.0432 52.9347 53.6792 54.5684 54.3019L60.3632 56.4929C62.3113 57.1816 64.2429 57.908 66.2075 58.559L66.816 57.092C64.9646 56.1651 63.0849 55.3113 61.2193 54.4198L55.5755 51.8726C53.9811 51.1557 52.3774 50.4623 50.7736 49.7689C52.5189 49.7453 54.2665 49.717 56.0141 49.6627L62.2052 49.4693Z"/></g>
+        <text x="772" y="114" fill="#011f51" font-size="14" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">Schema Registry</text>
+        <text x="772" y="132" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">Event schemas,</text>
+        <text x="772" y="148" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">at startup</text>
+        <rect x="680" y="176" width="184" height="96" rx="12" fill="#e7ebf3"/>
+        <g transform="translate(761.999 188) scale(0.833333)" fill="#231F20"><path d="M9.71 2.136a1.43 1.43 0 0 0-2.047 0h-.007a1.48 1.48 0 0 0-.421 1.042c0 .41.161.777.422 1.039l.007.007c.257.264.616.426 1.019.426.404 0 .766-.162 1.027-.426l.003-.007c.261-.262.421-.629.421-1.039 0-.408-.159-.777-.421-1.042H9.71zM8.683 22.295c.404 0 .766-.167 1.027-.429l.003-.008c.261-.261.421-.631.421-1.036 0-.41-.159-.778-.421-1.044H9.71a1.42 1.42 0 0 0-1.027-.432 1.4 1.4 0 0 0-1.02.432h-.007c-.26.266-.422.634-.422 1.044 0 .406.161.775.422 1.036l.007.008c.258.262.617.429 1.02.429zm7.89-4.462c.359-.096.683-.33.882-.684l.027-.052a1.47 1.47 0 0 0 .114-1.067 1.454 1.454 0 0 0-.675-.896l-.021-.014a1.425 1.425 0 0 0-1.078-.132c-.36.091-.684.335-.881.686-.2.349-.241.75-.146 1.119.099.363.33.691.675.896h.002c.346.203.737.239 1.101.144zm-6.405-7.342a2.083 2.083 0 0 0-1.485-.627c-.58 0-1.103.242-1.482.627-.378.385-.612.916-.612 1.507s.233 1.124.612 1.514a2.08 2.08 0 0 0 2.967 0c.379-.39.612-.923.612-1.514s-.233-1.122-.612-1.507zm-.835-2.51c.843.141 1.6.552 2.178 1.144h.004c.092.093.182.196.265.299l1.446-.851a3.176 3.176 0 0 1-.047-1.808 3.149 3.149 0 0 1 1.456-1.926l.025-.016a3.062 3.062 0 0 1 2.345-.306c.77.21 1.465.721 1.898 1.482v.002c.431.757.518 1.626.313 2.408a3.145 3.145 0 0 1-1.456 1.928l-.198.118h-.02a3.095 3.095 0 0 1-2.154.201 3.127 3.127 0 0 1-1.514-.944l-1.444.848a4.162 4.162 0 0 1 0 2.879l1.444.846c.413-.47.939-.789 1.514-.944a3.041 3.041 0 0 1 2.371.319l.048.023v.002a3.17 3.17 0 0 1 1.408 1.906 3.215 3.215 0 0 1-.313 2.405l-.026.053-.003-.005a3.147 3.147 0 0 1-1.867 1.436 3.096 3.096 0 0 1-2.371-.318v-.006a3.156 3.156 0 0 1-1.456-1.927 3.175 3.175 0 0 1 .047-1.805l-1.446-.848a3.905 3.905 0 0 1-.265.294l-.004.005a3.938 3.938 0 0 1-2.178 1.138v1.699a3.09 3.09 0 0 1 1.56.862l.002.004c.565.572.914 1.368.914 2.243 0 .873-.35 1.664-.914 2.239l-.002.009a3.1 3.1 0 0 1-2.21.931 3.1 3.1 0 0 1-2.206-.93h-.002v-.009a3.186 3.186 0 0 1-.916-2.239c0-.875.35-1.672.916-2.243v-.004h.002a3.1 3.1 0 0 1 1.558-.862v-1.699a3.926 3.926 0 0 1-2.176-1.138l-.006-.005a4.098 4.098 0 0 1-1.173-2.874c0-1.122.452-2.136 1.173-2.872h.006a3.947 3.947 0 0 1 2.176-1.144V6.289a3.137 3.137 0 0 1-1.558-.864h-.002v-.004a3.192 3.192 0 0 1-.916-2.243c0-.871.35-1.669.916-2.243l.002-.002A3.084 3.084 0 0 1 8.683 0c.861 0 1.641.355 2.21.932v.002h.002c.565.574.914 1.372.914 2.243 0 .876-.35 1.667-.914 2.243l-.002.005a3.142 3.142 0 0 1-1.56.864v1.692zm8.121-1.129l-.012-.019a1.452 1.452 0 0 0-.87-.668 1.43 1.43 0 0 0-1.103.146h.002c-.347.2-.58.529-.677.896-.095.365-.054.768.146 1.119l.007.009c.2.347.519.579.874.673.357.103.755.059 1.098-.144l.019-.009a1.47 1.47 0 0 0 .657-.885 1.493 1.493 0 0 0-.141-1.118"/></g>
+        <text x="772" y="226" fill="#011f51" font-size="14" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">Kafka Connect API</text>
+        <text x="772" y="244" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">Both connectors,</text>
+        <text x="772" y="260" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">at startup</text>
+
+        <!-- transaction (focal, dotted bounded-context boundary) -->
+        <rect x="104" y="64" width="416" height="248" rx="12" fill="#e4ecff" stroke="#2e58d6" stroke-width="1.2" stroke-dasharray="1.5,3.5"/>
+        <g transform="translate(300 76) scale(1)" fill="none" stroke="#2e58d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" /> <rect width="20" height="8" x="2" y="14" rx="2" ry="2" /> <line x1="6" x2="6.01" y1="6" y2="6" /> <line x1="6" x2="6.01" y1="18" y2="18" /></g>
+        <text x="312" y="120.5" fill="#011f51" font-size="18" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">transaction</text>
+        <text x="312" y="138.5" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">Quarkus, Kafka Streams consumer</text>
+        <rect x="120" y="168" width="184" height="56" rx="10" fill="#ffffff"/>
+        <text x="212" y="192" fill="#011f51" font-size="14" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">Checkout policy</text>
+        <text x="212" y="210" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">RequestTransactionPolicy</text>
+        <rect x="320" y="168" width="184" height="56" rx="10" fill="#ffffff"/>
+        <text x="412" y="192" fill="#011f51" font-size="14" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">Transactions</text>
+        <text x="412" y="210" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">RequestTransaction</text>
+        <rect x="120" y="240" width="184" height="56" rx="10" fill="#ffffff"/>
+        <text x="212" y="264" fill="#011f51" font-size="14" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">Outbox</text>
+        <text x="212" y="282" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">TransactionRequested</text>
+        <rect x="320" y="240" width="184" height="56" rx="10" fill="#ffffff"/>
+        <text x="412" y="264" fill="#011f51" font-size="14" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">Platform</text>
+        <text x="412" y="282" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">Topic, schemas, connectors</text>
+        <rect x="328" y="360" width="176" height="96" rx="12" fill="#ffffff" stroke="#c4cbdc" stroke-width="1"/>
+        <g transform="translate(401.273 367.274) scale(1.22723)" fill="#4479A1"><path d="M16.405 5.501c-.115 0-.193.014-.274.033v.013h.014c.054.104.146.18.214.273.054.107.1.214.154.32l.014-.015c.094-.066.14-.172.14-.333-.04-.047-.046-.094-.08-.14-.04-.067-.126-.1-.18-.153zM5.77 18.695h-.927a50.854 50.854 0 00-.27-4.41h-.008l-1.41 4.41H2.45l-1.4-4.41h-.01a72.892 72.892 0 00-.195 4.41H0c.055-1.966.192-3.81.41-5.53h1.15l1.335 4.064h.008l1.347-4.064h1.095c.242 2.015.384 3.86.428 5.53zm4.017-4.08c-.378 2.045-.876 3.533-1.492 4.46-.482.716-1.01 1.073-1.583 1.073-.153 0-.34-.046-.566-.138v-.494c.11.017.24.026.386.026.268 0 .483-.075.647-.222.197-.18.295-.382.295-.605 0-.155-.077-.47-.23-.944L6.23 14.615h.91l.727 2.36c.164.536.233.91.205 1.123.4-1.064.678-2.227.835-3.483zm12.325 4.08h-2.63v-5.53h.885v4.85h1.745zm-3.32.135l-1.016-.5c.09-.076.177-.158.255-.25.433-.506.648-1.258.648-2.253 0-1.83-.718-2.746-2.155-2.746-.704 0-1.254.232-1.65.697-.43.508-.646 1.256-.646 2.245 0 .972.19 1.686.574 2.14.35.41.877.615 1.583.615.264 0 .506-.033.725-.098l1.325.772.36-.622zM15.5 17.588c-.225-.36-.337-.94-.337-1.736 0-1.393.424-2.09 1.27-2.09.443 0 .77.167.977.5.224.362.336.936.336 1.723 0 1.404-.424 2.108-1.27 2.108-.445 0-.77-.167-.978-.5zm-1.658-.425c0 .47-.172.856-.516 1.156-.344.3-.803.45-1.384.45-.543 0-1.064-.172-1.573-.515l.237-.476c.438.22.833.328 1.19.328.332 0 .593-.073.783-.22a.754.754 0 00.3-.615c0-.33-.23-.61-.648-.845-.388-.213-1.163-.657-1.163-.657-.422-.307-.632-.636-.632-1.177 0-.45.157-.81.47-1.085.315-.278.72-.415 1.22-.415.512 0 .98.136 1.4.41l-.213.476a2.726 2.726 0 00-1.064-.23c-.283 0-.502.068-.654.206a.685.685 0 00-.248.524c0 .328.234.61.666.85.393.215 1.187.67 1.187.67.433.305.648.63.648 1.168zm9.382-5.852c-.535-.014-.95.04-1.297.188-.1.04-.26.04-.274.167.055.053.063.14.11.214.08.134.218.313.346.407.14.11.28.216.427.31.26.16.555.255.81.416.145.094.293.213.44.313.073.05.12.14.214.172v-.02c-.046-.06-.06-.147-.105-.214-.067-.067-.134-.127-.2-.193a3.223 3.223 0 00-.695-.675c-.214-.146-.682-.35-.77-.595l-.013-.014c.146-.013.32-.066.46-.106.227-.06.435-.047.67-.106.106-.027.213-.06.32-.094v-.06c-.12-.12-.21-.283-.334-.395a8.867 8.867 0 00-1.104-.823c-.21-.134-.476-.22-.697-.334-.08-.04-.214-.06-.26-.127-.12-.146-.19-.34-.275-.514a17.69 17.69 0 01-.547-1.163c-.12-.262-.193-.523-.34-.763-.69-1.137-1.437-1.826-2.586-2.5-.247-.14-.543-.2-.856-.274-.167-.008-.334-.02-.5-.027-.11-.047-.216-.174-.31-.235-.38-.24-1.364-.76-1.644-.072-.18.434.267.862.422 1.082.115.153.26.328.34.5.047.116.06.235.107.356.106.294.207.622.347.897.073.14.153.287.247.413.054.073.146.107.167.227-.094.136-.1.334-.154.5-.24.757-.146 1.693.194 2.25.107.166.362.534.703.393.3-.12.234-.5.32-.835.02-.08.007-.133.048-.187v.015c.094.188.188.367.274.555.206.328.566.668.867.895.16.12.287.328.487.402v-.02h-.015c-.043-.058-.1-.086-.154-.133a3.445 3.445 0 01-.35-.4 8.76 8.76 0 01-.747-1.218c-.11-.21-.202-.436-.29-.643-.04-.08-.04-.2-.107-.24-.1.146-.247.273-.32.453-.127.288-.14.642-.188 1.01-.027.007-.014 0-.027.014-.214-.052-.287-.274-.367-.46-.2-.475-.233-1.238-.06-1.785.047-.14.247-.582.167-.716-.042-.127-.174-.2-.247-.303a2.478 2.478 0 01-.24-.427c-.16-.374-.24-.788-.414-1.162-.08-.173-.22-.354-.334-.513-.127-.18-.267-.307-.368-.52-.033-.073-.08-.194-.027-.274.014-.054.042-.075.094-.09.088-.072.335.022.422.062.247.1.455.194.662.334.094.066.195.193.315.226h.14c.214.047.455.014.655.073.355.114.675.28.962.46a5.953 5.953 0 012.085 2.286c.08.154.115.295.188.455.14.33.313.663.455.982.14.315.275.636.476.897.1.14.502.213.682.286.133.06.34.115.46.188.23.14.454.3.67.454.11.076.443.243.463.378z"/></g>
+        <text x="416" y="410" fill="#011f51" font-size="14" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">transaction-adm</text>
+        <text x="416" y="428" fill="#011f51" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">MySQL, transaction,</text>
+        <text x="416" y="444" fill="#011f51" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">outbox_event</text>
+        <rect x="128" y="520" width="160" height="96" rx="12" fill="#e7ebf3"/>
+        <g transform="translate(197.999 532) scale(0.833333)" fill="#231F20"><path d="M9.71 2.136a1.43 1.43 0 0 0-2.047 0h-.007a1.48 1.48 0 0 0-.421 1.042c0 .41.161.777.422 1.039l.007.007c.257.264.616.426 1.019.426.404 0 .766-.162 1.027-.426l.003-.007c.261-.262.421-.629.421-1.039 0-.408-.159-.777-.421-1.042H9.71zM8.683 22.295c.404 0 .766-.167 1.027-.429l.003-.008c.261-.261.421-.631.421-1.036 0-.41-.159-.778-.421-1.044H9.71a1.42 1.42 0 0 0-1.027-.432 1.4 1.4 0 0 0-1.02.432h-.007c-.26.266-.422.634-.422 1.044 0 .406.161.775.422 1.036l.007.008c.258.262.617.429 1.02.429zm7.89-4.462c.359-.096.683-.33.882-.684l.027-.052a1.47 1.47 0 0 0 .114-1.067 1.454 1.454 0 0 0-.675-.896l-.021-.014a1.425 1.425 0 0 0-1.078-.132c-.36.091-.684.335-.881.686-.2.349-.241.75-.146 1.119.099.363.33.691.675.896h.002c.346.203.737.239 1.101.144zm-6.405-7.342a2.083 2.083 0 0 0-1.485-.627c-.58 0-1.103.242-1.482.627-.378.385-.612.916-.612 1.507s.233 1.124.612 1.514a2.08 2.08 0 0 0 2.967 0c.379-.39.612-.923.612-1.514s-.233-1.122-.612-1.507zm-.835-2.51c.843.141 1.6.552 2.178 1.144h.004c.092.093.182.196.265.299l1.446-.851a3.176 3.176 0 0 1-.047-1.808 3.149 3.149 0 0 1 1.456-1.926l.025-.016a3.062 3.062 0 0 1 2.345-.306c.77.21 1.465.721 1.898 1.482v.002c.431.757.518 1.626.313 2.408a3.145 3.145 0 0 1-1.456 1.928l-.198.118h-.02a3.095 3.095 0 0 1-2.154.201 3.127 3.127 0 0 1-1.514-.944l-1.444.848a4.162 4.162 0 0 1 0 2.879l1.444.846c.413-.47.939-.789 1.514-.944a3.041 3.041 0 0 1 2.371.319l.048.023v.002a3.17 3.17 0 0 1 1.408 1.906 3.215 3.215 0 0 1-.313 2.405l-.026.053-.003-.005a3.147 3.147 0 0 1-1.867 1.436 3.096 3.096 0 0 1-2.371-.318v-.006a3.156 3.156 0 0 1-1.456-1.927 3.175 3.175 0 0 1 .047-1.805l-1.446-.848a3.905 3.905 0 0 1-.265.294l-.004.005a3.938 3.938 0 0 1-2.178 1.138v1.699a3.09 3.09 0 0 1 1.56.862l.002.004c.565.572.914 1.368.914 2.243 0 .873-.35 1.664-.914 2.239l-.002.009a3.1 3.1 0 0 1-2.21.931 3.1 3.1 0 0 1-2.206-.93h-.002v-.009a3.186 3.186 0 0 1-.916-2.239c0-.875.35-1.672.916-2.243v-.004h.002a3.1 3.1 0 0 1 1.558-.862v-1.699a3.926 3.926 0 0 1-2.176-1.138l-.006-.005a4.098 4.098 0 0 1-1.173-2.874c0-1.122.452-2.136 1.173-2.872h.006a3.947 3.947 0 0 1 2.176-1.144V6.289a3.137 3.137 0 0 1-1.558-.864h-.002v-.004a3.192 3.192 0 0 1-.916-2.243c0-.871.35-1.669.916-2.243l.002-.002A3.084 3.084 0 0 1 8.683 0c.861 0 1.641.355 2.21.932v.002h.002c.565.574.914 1.372.914 2.243 0 .876-.35 1.667-.914 2.243l-.002.005a3.142 3.142 0 0 1-1.56.864v1.692zm8.121-1.129l-.012-.019a1.452 1.452 0 0 0-.87-.668 1.43 1.43 0 0 0-1.103.146h.002c-.347.2-.58.529-.677.896-.095.365-.054.768.146 1.119l.007.009c.2.347.519.579.874.673.357.103.755.059 1.098-.144l.019-.009a1.47 1.47 0 0 0 .657-.885 1.493 1.493 0 0 0-.141-1.118"/></g>
+        <text x="208" y="570" fill="#011f51" font-size="14" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">Kafka</text>
+        <text x="208" y="588" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">payin.checkout,</text>
+        <text x="208" y="604" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">payin.transaction</text>
+        <rect x="688" y="520" width="168" height="96" rx="12" fill="#e7ebf3"/>
+        <g transform="translate(761.999 532) scale(0.833333)" fill="#231F20"><path d="M9.71 2.136a1.43 1.43 0 0 0-2.047 0h-.007a1.48 1.48 0 0 0-.421 1.042c0 .41.161.777.422 1.039l.007.007c.257.264.616.426 1.019.426.404 0 .766-.162 1.027-.426l.003-.007c.261-.262.421-.629.421-1.039 0-.408-.159-.777-.421-1.042H9.71zM8.683 22.295c.404 0 .766-.167 1.027-.429l.003-.008c.261-.261.421-.631.421-1.036 0-.41-.159-.778-.421-1.044H9.71a1.42 1.42 0 0 0-1.027-.432 1.4 1.4 0 0 0-1.02.432h-.007c-.26.266-.422.634-.422 1.044 0 .406.161.775.422 1.036l.007.008c.258.262.617.429 1.02.429zm7.89-4.462c.359-.096.683-.33.882-.684l.027-.052a1.47 1.47 0 0 0 .114-1.067 1.454 1.454 0 0 0-.675-.896l-.021-.014a1.425 1.425 0 0 0-1.078-.132c-.36.091-.684.335-.881.686-.2.349-.241.75-.146 1.119.099.363.33.691.675.896h.002c.346.203.737.239 1.101.144zm-6.405-7.342a2.083 2.083 0 0 0-1.485-.627c-.58 0-1.103.242-1.482.627-.378.385-.612.916-.612 1.507s.233 1.124.612 1.514a2.08 2.08 0 0 0 2.967 0c.379-.39.612-.923.612-1.514s-.233-1.122-.612-1.507zm-.835-2.51c.843.141 1.6.552 2.178 1.144h.004c.092.093.182.196.265.299l1.446-.851a3.176 3.176 0 0 1-.047-1.808 3.149 3.149 0 0 1 1.456-1.926l.025-.016a3.062 3.062 0 0 1 2.345-.306c.77.21 1.465.721 1.898 1.482v.002c.431.757.518 1.626.313 2.408a3.145 3.145 0 0 1-1.456 1.928l-.198.118h-.02a3.095 3.095 0 0 1-2.154.201 3.127 3.127 0 0 1-1.514-.944l-1.444.848a4.162 4.162 0 0 1 0 2.879l1.444.846c.413-.47.939-.789 1.514-.944a3.041 3.041 0 0 1 2.371.319l.048.023v.002a3.17 3.17 0 0 1 1.408 1.906 3.215 3.215 0 0 1-.313 2.405l-.026.053-.003-.005a3.147 3.147 0 0 1-1.867 1.436 3.096 3.096 0 0 1-2.371-.318v-.006a3.156 3.156 0 0 1-1.456-1.927 3.175 3.175 0 0 1 .047-1.805l-1.446-.848a3.905 3.905 0 0 1-.265.294l-.004.005a3.938 3.938 0 0 1-2.178 1.138v1.699a3.09 3.09 0 0 1 1.56.862l.002.004c.565.572.914 1.368.914 2.243 0 .873-.35 1.664-.914 2.239l-.002.009a3.1 3.1 0 0 1-2.21.931 3.1 3.1 0 0 1-2.206-.93h-.002v-.009a3.186 3.186 0 0 1-.916-2.239c0-.875.35-1.672.916-2.243v-.004h.002a3.1 3.1 0 0 1 1.558-.862v-1.699a3.926 3.926 0 0 1-2.176-1.138l-.006-.005a4.098 4.098 0 0 1-1.173-2.874c0-1.122.452-2.136 1.173-2.872h.006a3.947 3.947 0 0 1 2.176-1.144V6.289a3.137 3.137 0 0 1-1.558-.864h-.002v-.004a3.192 3.192 0 0 1-.916-2.243c0-.871.35-1.669.916-2.243l.002-.002A3.084 3.084 0 0 1 8.683 0c.861 0 1.641.355 2.21.932v.002h.002c.565.574.914 1.372.914 2.243 0 .876-.35 1.667-.914 2.243l-.002.005a3.142 3.142 0 0 1-1.56.864v1.692zm8.121-1.129l-.012-.019a1.452 1.452 0 0 0-.87-.668 1.43 1.43 0 0 0-1.103.146h.002c-.347.2-.58.529-.677.896-.095.365-.054.768.146 1.119l.007.009c.2.347.519.579.874.673.357.103.755.059 1.098-.144l.019-.009a1.47 1.47 0 0 0 .657-.885 1.493 1.493 0 0 0-.141-1.118"/></g>
+        <text x="772" y="570" fill="#011f51" font-size="14" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">Kafka Connect</text>
+        <text x="772" y="588" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">Debezium, two</text>
+        <text x="772" y="604" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">MySQL connectors</text>
+        <rect x="688" y="696" width="168" height="96" rx="12" fill="#e7ebf3"/>
+        <g transform="translate(757.273 703.274) scale(1.22723)" fill="#4479A1"><path d="M16.405 5.501c-.115 0-.193.014-.274.033v.013h.014c.054.104.146.18.214.273.054.107.1.214.154.32l.014-.015c.094-.066.14-.172.14-.333-.04-.047-.046-.094-.08-.14-.04-.067-.126-.1-.18-.153zM5.77 18.695h-.927a50.854 50.854 0 00-.27-4.41h-.008l-1.41 4.41H2.45l-1.4-4.41h-.01a72.892 72.892 0 00-.195 4.41H0c.055-1.966.192-3.81.41-5.53h1.15l1.335 4.064h.008l1.347-4.064h1.095c.242 2.015.384 3.86.428 5.53zm4.017-4.08c-.378 2.045-.876 3.533-1.492 4.46-.482.716-1.01 1.073-1.583 1.073-.153 0-.34-.046-.566-.138v-.494c.11.017.24.026.386.026.268 0 .483-.075.647-.222.197-.18.295-.382.295-.605 0-.155-.077-.47-.23-.944L6.23 14.615h.91l.727 2.36c.164.536.233.91.205 1.123.4-1.064.678-2.227.835-3.483zm12.325 4.08h-2.63v-5.53h.885v4.85h1.745zm-3.32.135l-1.016-.5c.09-.076.177-.158.255-.25.433-.506.648-1.258.648-2.253 0-1.83-.718-2.746-2.155-2.746-.704 0-1.254.232-1.65.697-.43.508-.646 1.256-.646 2.245 0 .972.19 1.686.574 2.14.35.41.877.615 1.583.615.264 0 .506-.033.725-.098l1.325.772.36-.622zM15.5 17.588c-.225-.36-.337-.94-.337-1.736 0-1.393.424-2.09 1.27-2.09.443 0 .77.167.977.5.224.362.336.936.336 1.723 0 1.404-.424 2.108-1.27 2.108-.445 0-.77-.167-.978-.5zm-1.658-.425c0 .47-.172.856-.516 1.156-.344.3-.803.45-1.384.45-.543 0-1.064-.172-1.573-.515l.237-.476c.438.22.833.328 1.19.328.332 0 .593-.073.783-.22a.754.754 0 00.3-.615c0-.33-.23-.61-.648-.845-.388-.213-1.163-.657-1.163-.657-.422-.307-.632-.636-.632-1.177 0-.45.157-.81.47-1.085.315-.278.72-.415 1.22-.415.512 0 .98.136 1.4.41l-.213.476a2.726 2.726 0 00-1.064-.23c-.283 0-.502.068-.654.206a.685.685 0 00-.248.524c0 .328.234.61.666.85.393.215 1.187.67 1.187.67.433.305.648.63.648 1.168zm9.382-5.852c-.535-.014-.95.04-1.297.188-.1.04-.26.04-.274.167.055.053.063.14.11.214.08.134.218.313.346.407.14.11.28.216.427.31.26.16.555.255.81.416.145.094.293.213.44.313.073.05.12.14.214.172v-.02c-.046-.06-.06-.147-.105-.214-.067-.067-.134-.127-.2-.193a3.223 3.223 0 00-.695-.675c-.214-.146-.682-.35-.77-.595l-.013-.014c.146-.013.32-.066.46-.106.227-.06.435-.047.67-.106.106-.027.213-.06.32-.094v-.06c-.12-.12-.21-.283-.334-.395a8.867 8.867 0 00-1.104-.823c-.21-.134-.476-.22-.697-.334-.08-.04-.214-.06-.26-.127-.12-.146-.19-.34-.275-.514a17.69 17.69 0 01-.547-1.163c-.12-.262-.193-.523-.34-.763-.69-1.137-1.437-1.826-2.586-2.5-.247-.14-.543-.2-.856-.274-.167-.008-.334-.02-.5-.027-.11-.047-.216-.174-.31-.235-.38-.24-1.364-.76-1.644-.072-.18.434.267.862.422 1.082.115.153.26.328.34.5.047.116.06.235.107.356.106.294.207.622.347.897.073.14.153.287.247.413.054.073.146.107.167.227-.094.136-.1.334-.154.5-.24.757-.146 1.693.194 2.25.107.166.362.534.703.393.3-.12.234-.5.32-.835.02-.08.007-.133.048-.187v.015c.094.188.188.367.274.555.206.328.566.668.867.895.16.12.287.328.487.402v-.02h-.015c-.043-.058-.1-.086-.154-.133a3.445 3.445 0 01-.35-.4 8.76 8.76 0 01-.747-1.218c-.11-.21-.202-.436-.29-.643-.04-.08-.04-.2-.107-.24-.1.146-.247.273-.32.453-.127.288-.14.642-.188 1.01-.027.007-.014 0-.027.014-.214-.052-.287-.274-.367-.46-.2-.475-.233-1.238-.06-1.785.047-.14.247-.582.167-.716-.042-.127-.174-.2-.247-.303a2.478 2.478 0 01-.24-.427c-.16-.374-.24-.788-.414-1.162-.08-.173-.22-.354-.334-.513-.127-.18-.267-.307-.368-.52-.033-.073-.08-.194-.027-.274.014-.054.042-.075.094-.09.088-.072.335.022.422.062.247.1.455.194.662.334.094.066.195.193.315.226h.14c.214.047.455.014.655.073.355.114.675.28.962.46a5.953 5.953 0 012.085 2.286c.08.154.115.295.188.455.14.33.313.663.455.982.14.315.275.636.476.897.1.14.502.213.682.286.133.06.34.115.46.188.23.14.454.3.67.454.11.076.443.243.463.378z"/></g>
+        <text x="772" y="746" fill="#011f51" font-size="14" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">checkout-adm</text>
+        <text x="772" y="764" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">MySQL, make</text>
+        <text x="772" y="780" fill="#3f4a66" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">checkout-done</text>
+
+        <!-- Step labels, next to their badges -->
+        <rect x="548" y="84" width="102" height="14" rx="3" fill="#ffffff"/>
+        <text x="552" y="95" fill="#3f4a66" font-size="11" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="600">Registers schemas</text>
+        <rect x="548" y="196" width="113" height="14" rx="3" fill="#ffffff"/>
+        <text x="552" y="207" fill="#3f4a66" font-size="11" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="600">Registers connectors</text>
+        <rect x="240" y="329" width="148" height="14" rx="3" fill="#ffffff"/>
+        <text x="384" y="340" fill="#3f4a66" font-size="11" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="600" text-anchor="end">Writes transaction + outbox</text>
+        <rect x="444" y="329" width="48" height="14" rx="3" fill="#ffffff"/>
+        <text x="448" y="340" fill="#3f4a66" font-size="11" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="600">Commit</text>
+        <rect x="548" y="390" width="74" height="14" rx="3" fill="#ffffff"/>
+        <text x="552" y="401" fill="#3f4a66" font-size="11" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="600">Reads binlog</text>
+        <rect x="605" y="550" width="55" height="14" rx="3" fill="#ffffff"/>
+        <text x="656" y="561" fill="#3f4a66" font-size="11" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="600" text-anchor="end">Produces</text>
+        <rect x="784" y="649" width="74" height="14" rx="3" fill="#ffffff"/>
+        <text x="788" y="660" fill="#3f4a66" font-size="11" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="600">Reads binlog</text>
+        <rect x="47" y="329" width="137" height="14" rx="3" fill="#ffffff"/>
+        <text x="180" y="340" fill="#3f4a66" font-size="11" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="600" text-anchor="end">Consumes payin.checkout</text>
+        <rect x="232" y="489" width="84" height="14" rx="3" fill="#ffffff"/>
+        <text x="236" y="500" fill="#3f4a66" font-size="11" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="600">Commits offset</text>
+
+        <!-- Step badges -->
+        <circle cx="400" cy="336" r="10" fill="#2e58d6"/>
+        <text x="400" y="340.2" fill="#ffffff" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">4</text>
+        <circle cx="432" cy="336" r="10" fill="#2e58d6"/>
+        <text x="432" y="340.2" fill="#ffffff" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">5</text>
+        <circle cx="536" cy="408" r="10" fill="#0b5573"/>
+        <text x="536" y="412.2" fill="#ffffff" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">7</text>
+        <circle cx="672" cy="568" r="10" fill="#0b5573"/>
+        <text x="672" y="572.2" fill="#ffffff" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">2</text>
+        <circle cx="772" cy="656" r="10" fill="#0b5573"/>
+        <text x="772" y="660.2" fill="#ffffff" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">1</text>
+        <circle cx="196" cy="336" r="10" fill="#0b5573"/>
+        <text x="196" y="340.2" fill="#ffffff" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">3</text>
+        <circle cx="220" cy="496" r="10" fill="#0b5573"/>
+        <text x="220" y="500.2" fill="#ffffff" font-size="12" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" font-weight="700" text-anchor="middle">6</text>
+
+        <!-- Legend -->
+
+        <!-- Legend -->
+        <line x1="-84.5" y1="824" x2="995.5" y2="824" stroke="#dbe0ec" stroke-width="1"/>
+        <rect x="-84.5" y="838" width="18" height="14" rx="4" fill="#e4ecff" stroke="#2e58d6" stroke-width="1" stroke-dasharray="1.5,2.5"/>
+        <text x="-58.5" y="848" fill="#3f4a66" font-size="11.5" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif">Bounded context</text>
+        <rect x="59.5" y="838" width="18" height="14" rx="4" fill="#e7ebf3"/>
+        <text x="85.5" y="848" fill="#3f4a66" font-size="11.5" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif">Service, database or platform</text>
+        <rect x="267.5" y="838" width="18" height="14" rx="4" fill="#ffffff" stroke="#c4cbdc" stroke-width="1"/>
+        <text x="293.5" y="848" fill="#3f4a66" font-size="11.5" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif">Data store</text>
+        <rect x="371.5" y="838" width="18" height="14" rx="4" fill="#ffeedd"/>
+        <text x="397.5" y="848" fill="#3f4a66" font-size="11.5" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif">Domain event</text>
+        <line x1="499.5" y1="845" x2="523.5" y2="845" stroke="#2e58d6" stroke-width="1.2" marker-end="url(#arrow-sync)"/>
+        <text x="531.5" y="848" fill="#3f4a66" font-size="11.5" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif">Synchronous request</text>
+        <line x1="-84.5" y1="873" x2="-60.5" y2="873" stroke="#2e58d6" stroke-width="0.9" marker-end="url(#arrow-sync)"/>
+        <text x="-52.5" y="876" fill="#3f4a66" font-size="11.5" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif">Response (thinner)</text>
+        <line x1="75.5" y1="873" x2="99.5" y2="873" stroke="#0b5573" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#arrow-async)"/>
+        <text x="107.5" y="876" fill="#3f4a66" font-size="11.5" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif">Asynchronous, after the response</text>
+        <circle cx="316.5" cy="872" r="8" fill="#2e58d6"/>
+        <text x="333.5" y="876" fill="#3f4a66" font-size="11.5" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif">Synchronous request step</text>
+        <circle cx="500.5" cy="872" r="8" fill="#0b5573"/>
+        <text x="517.5" y="876" fill="#3f4a66" font-size="11.5" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif">Asynchronous step, after the response</text>
+        </g>
+
+        <!-- Repository credit -->
+        <a href="https://github.com/gustavofreze/transactional-outbox">
+        <text x="580" y="25" fill="#3f4a66" font-size="11.5" font-family="'Nunito', 'Nunito Variable', system-ui, sans-serif" text-anchor="middle">github.com/gustavofreze/transactional-outbox</text>
+        </a>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

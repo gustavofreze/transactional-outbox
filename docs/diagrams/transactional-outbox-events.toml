@@ -1,0 +1,27 @@
+# transactional-outbox domain events (EventStorming), consumer view: CheckoutDone from checkout, the transaction policy
+# and command that react to it, the Transaction aggregate, and the TransactionRequested event it raises.
+# Build: python3 ~/.claude/skills/arch-diagrams/scripts/build.py docs/diagrams/transactional-outbox-events.toml
+
+[diagram]
+name = "transactional-outbox-events"
+layout = "events"
+theme = "default"
+title = "Transactional outbox domain events"
+eyebrow = "transactional-outbox · domain events"
+description = """EventStorming view: checkout publishes CheckoutDone, the transaction service's policy reacts with the \
+RequestTransaction command on the Transaction aggregate, which raises TransactionRequested. No consumer in the \
+repository receives TransactionRequested."""
+
+[events]
+own = "transaction"
+other = "checkout"
+columns = ["producer", "event", "policy", "command", "aggregate", "outcome"]
+delivery_legend = "Event delivered through Debezium and Kafka"
+
+[[flows]]
+producer = "checkout"
+event = ["Checkout done", "CheckoutDone"]
+policy = "Request transaction"
+command = ["Request transaction", "RequestTransaction"]
+aggregate = "Transaction"
+outcome = ["Transaction requested", "TransactionRequested"]
