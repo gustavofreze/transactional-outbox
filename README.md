@@ -47,6 +47,19 @@ se apoia em 3 passos.
 
 - Definir um [Conector](./transaction/src/main/resources/kafka/connectors) para a tabela de outbox.
 
+O fluxo completo, do evento `CheckoutDone` até o evento `TransactionRequested`, e os eventos de domínio envolvidos:
+
+<p align="center">
+    <img src="docs/diagrams/transactional-outbox-flow.svg" alt="Comunicação do serviço de transaction."/>
+</p>
+
+<p align="center">
+    <img src="docs/diagrams/transactional-outbox-events.svg" alt="Eventos de domínio do serviço de transaction."/>
+</p>
+
+Fontes: [transactional-outbox-flow.toml](docs/diagrams/transactional-outbox-flow.toml),
+[transactional-outbox-events.toml](docs/diagrams/transactional-outbox-events.toml).
+
 <div id='installation'></div> 
 
 ## Instalação
@@ -66,7 +79,7 @@ git clone https://github.com/gustavofreze/transactional-outbox.git
 ### Configuração
 
 Verifique se algum processo usa as portas: **2181**, **3306**, **3307**, **8081**, **8083**, **8084**, **9021**,
-**9092** e **29092**. Se alguma das portas descritas estiver em uso, ela deve ser “liberada”.
+**9000** e **9001**. Se alguma das portas descritas estiver em uso, ela deve ser “liberada”.
 
 Para instalar e configurar o projeto, execute na raiz do projeto:
 

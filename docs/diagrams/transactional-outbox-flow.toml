@@ -1,0 +1,82 @@
+# transactional-outbox communication: make checkout-done writes a checkout row and its CheckoutDone outbox row in the
+# checkout database; Debezium (Kafka Connect) captures it into payin.checkout; the transaction service's Kafka Streams
+# consumer reacts by writing a transaction and its TransactionRequested outbox row, which Debezium captures into
+# payin.transaction, where nothing in the repository consumes it.
+# Build: python3 ~/.claude/skills/arch-diagrams/scripts/build.py docs/diagrams/transactional-outbox-flow.toml
+
+[diagram]
+name = "transactional-outbox-flow"
+layout = "flow"
+theme = "default"
+title = "Transaction service communication"
+eyebrow = "transactional-outbox · communication"
+description = """One checkout through the transactional outbox: the checkout database records CheckoutDone in its \
+outbox, Debezium on Kafka Connect reads the binlog into the payin.checkout topic, the transaction service consumes \
+it, writes the transaction with its TransactionRequested outbox row in one MySQL transaction, and Debezium publishes \
+that row to payin.transaction."""
+
+[focal]
+name = "transaction"
+kind = "service"
+subtitle = "Quarkus, Kafka Streams consumer"
+groups = [
+  ["Checkout policy", "RequestTransactionPolicy"],
+  ["Transactions", "RequestTransaction"],
+  ["Outbox", "TransactionRequested"],
+  ["Platform", "Topic, schemas, connectors"],
+]
+
+[[dependencies]]
+name = "Schema Registry"
+tech = "schema registry"
+kind = "service"
+note = ["Event schemas,", "at startup"]
+pairs = [{ kind = "call", ask = "Registers schemas", steps = [] }]
+
+[[dependencies]]
+name = "Kafka Connect API"
+tech = "kafka connect"
+kind = "container"
+note = ["Both connectors,", "at startup"]
+pairs = [{ kind = "call", ask = "Registers connectors", steps = [] }]
+
+[store]
+name = "transaction-adm"
+tech = "mysql"
+note = ["MySQL, transaction,", "outbox_event"]
+kind = "database"
+write = "Writes transaction + outbox"
+commit = "Commit"
+
+[[chain.nodes]]
+name = "Kafka Connect"
+tech = "kafka connect"
+note = ["Debezium, two", "MySQL connectors"]
+kind = "container"
+hop = "Reads binlog"
+
+[[chain.nodes]]
+name = "Kafka"
+tech = "kafka"
+note = ["payin.checkout,", "payin.transaction"]
+kind = "broker"
+hop = "Produces"
+
+[[chain.feeds]]
+trigger = true   # the flow starts here: numbers follow execution from this feed
+into = "Kafka Connect"
+name = "checkout-adm"
+tech = "mysql"
+note = ["MySQL, make", "checkout-done"]
+kind = "database"
+hop = "Reads binlog"
+
+[[deliveries]]
+to = "transaction"
+post = "Consumes payin.checkout"
+ack = "Commits offset"
+events = ["CheckoutDone"]
+pill_kind = "domain event"
+
+[legend]
+card = "Service, database or platform"
