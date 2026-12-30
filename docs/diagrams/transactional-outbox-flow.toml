@@ -45,8 +45,8 @@ name = "transaction-adm"
 tech = "mysql"
 note = ["MySQL, transaction,", "outbox_event"]
 kind = "database"
-write = "Writes transaction + outbox"
-commit = "Commit"
+write = "Writes data + outbox"
+commit = "Commit confirmed"
 
 [[chain.nodes]]
 name = "Kafka Connect"
@@ -60,7 +60,7 @@ name = "Kafka"
 tech = "kafka"
 note = ["payin.checkout,", "payin.transaction"]
 kind = "broker"
-hop = "Produces"
+hop = "Produces event"
 
 [[chain.feeds]]
 trigger = true   # the flow starts here: numbers follow execution from this feed
